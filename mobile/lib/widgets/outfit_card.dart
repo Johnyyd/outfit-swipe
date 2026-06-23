@@ -3,6 +3,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../models/outfit.dart';
 import '../models/clothing_item.dart';
 
+extension _StringExt on String {
+  String get capitalize => '${this[0].toUpperCase()}${substring(1)}';
+}
+
 class OutfitCard extends StatelessWidget {
   final Outfit outfit;
   final double horizontalThreshold;
@@ -21,27 +25,26 @@ class OutfitCard extends StatelessWidget {
       children: [
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
+                color: Colors.black.withOpacity(0.12),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             child: Stack(
               fit: StackFit.expand,
               children: [
                 _buildBackground(),
                 _buildGradientOverlay(),
+                _buildTopBar(),
                 _buildContent(),
-                if (horizontalThreshold > 0)
-                  _buildLikeOverlay(opacity),
-                if (horizontalThreshold < 0)
-                  _buildNopeOverlay(opacity),
+                if (horizontalThreshold > 0) _buildLikeStamp(opacity),
+                if (horizontalThreshold < 0) _buildNopeStamp(opacity),
               ],
             ),
           ),
@@ -57,39 +60,43 @@ class OutfitCard extends StatelessWidget {
       return CachedNetworkImage(
         imageUrl: topItem!.imageUrl!,
         fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          color: Colors.grey[300],
-          child: const Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
-        errorWidget: (context, url, error) => _buildDefaultBackground(),
+        placeholder: (context, url) => _buildDefaultBg(),
+        errorWidget: (context, url, error) => _buildDefaultBg(),
       );
     }
-
-    return _buildDefaultBackground();
+    return _buildDefaultBg();
   }
 
-  Widget _buildDefaultBackground() {
+  Widget _buildDefaultBg() {
+    final colors = _getGradientForIndex();
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.purple.shade300,
-            Colors.blue.shade300,
-          ],
+          colors: colors,
         ),
       ),
       child: Center(
         child: Icon(
-          Icons.checkroom,
+          Icons.checkroom_rounded,
           size: 80,
-          color: Colors.white.withOpacity(0.5),
+          color: Colors.white.withOpacity(0.2),
         ),
       ),
     );
+  }
+
+  List<Color> _getGradientForIndex() {
+    final gradients = [
+      [const Color(0xFF6C5CE7), const Color(0xFFA29BFE)],
+      [const Color(0xFFE17055), const Color(0xFFFDCB6E)],
+      [const Color(0xFF00B894), const Color(0xFF55EFC4)],
+      [const Color(0xFFE84393), const Color(0xFFFD79A8)],
+      [const Color(0xFF0984E3), const Color(0xFF74B9FF)],
+    ];
+    final idx = outfit.name.hashCode.abs() % gradients.length;
+    return gradients[idx];
   }
 
   Widget _buildGradientOverlay() {
@@ -98,17 +105,79 @@ class OutfitCard extends StatelessWidget {
       left: 0,
       right: 0,
       child: Container(
-        height: 200,
+        height: 280,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
               Colors.transparent,
-              Colors.black.withOpacity(0.8),
+              Colors.black.withOpacity(0.85),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    final score = (outfit.matchScore * 100).toInt();
+    return Positioned(
+      top: 16,
+      left: 16,
+      right: 16,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _getOccasionIcon(outfit.occasion),
+                  color: Colors.white,
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  outfit.occasion.name.capitalize,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: _getScoreColor(score),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.auto_awesome, color: Colors.white, size: 14),
+                const SizedBox(width: 4),
+                Text(
+                  '$score%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -119,83 +188,43 @@ class OutfitCard extends StatelessWidget {
       left: 0,
       right: 0,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    outfit.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                _buildMatchScoreBadge(),
-              ],
+            Text(
+              outfit.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                height: 1.1,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 8),
-            _buildItemChips(),
-            const SizedBox(height: 12),
-            _buildTags(),
+            const SizedBox(height: 14),
+            _buildItemTags(),
+            const SizedBox(height: 14),
+            _buildStyleTags(),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMatchScoreBadge() {
-    final score = (outfit.matchScore * 100).toInt();
-    Color color;
-
-    if (score >= 80) {
-      color = Colors.green;
-    } else if (score >= 60) {
-      color = Colors.orange;
-    } else {
-      color = Colors.red;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        '$score% Match',
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildItemChips() {
+  Widget _buildItemTags() {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: outfit.items.take(4).map((item) {
         return Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 6,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.3),
-            ),
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white.withOpacity(0.2)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -203,14 +232,15 @@ class OutfitCard extends StatelessWidget {
               Icon(
                 _getCategoryIcon(item.category),
                 color: Colors.white,
-                size: 16,
+                size: 14,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               Text(
                 item.name,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -220,54 +250,58 @@ class OutfitCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTags() {
-    return Wrap(
-      spacing: 8,
-      children: outfit.tags.take(3).map((tag) {
-        return Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 4,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.purple.withOpacity(0.5),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            tag,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-            ),
-          ),
-        );
-      }).toList(),
+  Widget _buildStyleTags() {
+    return Row(
+      children: [
+        _buildMiniTag(outfit.season.name),
+        const SizedBox(width: 8),
+        ...outfit.tags.take(2).map((tag) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: _buildMiniTag(tag),
+        )),
+      ],
     );
   }
 
-  Widget _buildLikeOverlay(double opacity) {
+  Widget _buildMiniTag(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF6C5CE7).withOpacity(0.6),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLikeStamp(double opacity) {
     return Positioned(
-      top: 20,
-      left: 20,
+      top: 80,
+      left: 24,
       child: Opacity(
         opacity: opacity,
         child: Transform.rotate(
-          angle: -0.2,
+          angle: -0.15,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.green, width: 3),
-              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFF55E6A5), width: 4),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
               'LIKE',
               style: TextStyle(
-                color: Colors.green,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+                color: Color(0xFF55E6A5),
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
               ),
             ),
           ),
@@ -276,57 +310,83 @@ class OutfitCard extends StatelessWidget {
     );
   }
 
-  Widget _buildNopeOverlay(double opacity) {
+  Widget _buildNopeStamp(double opacity) {
     return Positioned(
-      top: 20,
-      right: 20,
+      top: 80,
+      right: 24,
       child: Opacity(
         opacity: opacity,
         child: Transform.rotate(
-          angle: 0.2,
+          angle: 0.15,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.red, width: 3),
-              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFF6B6B), width: 4),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
               'NOPE',
               style: TextStyle(
-                color: Colors.red,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+                color: Color(0xFFFF6B6B),
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Color _getScoreColor(int score) {
+    if (score >= 80) return const Color(0xFF55E6A5);
+    if (score >= 60) return const Color(0xFFFFBE76);
+    return const Color(0xFFFF6B6B);
+  }
+
+  IconData _getOccasionIcon(OutfitOccasion occasion) {
+    switch (occasion) {
+      case OutfitOccasion.work:
+        return Icons.work_outline;
+      case OutfitOccasion.date:
+        return Icons.favorite_outline;
+      case OutfitOccasion.casual:
+        return Icons.weekend_outlined;
+      case OutfitOccasion.party:
+        return Icons.celebration_outlined;
+      case OutfitOccasion.gym:
+        return Icons.fitness_center_outlined;
+      case OutfitOccasion.travel:
+        return Icons.flight_outlined;
+      case OutfitOccasion.wedding:
+        return Icons.ring_volume_outlined;
+      case OutfitOccasion.interview:
+        return Icons.business_center_outlined;
+    }
   }
 
   IconData _getCategoryIcon(ClothingCategory category) {
     switch (category) {
       case ClothingCategory.top:
-        return Icons.checkroom;
+        return Icons.checkroom_rounded;
       case ClothingCategory.bottom:
-        return Icons.checkroom;
+        return Icons.checkroom_rounded;
       case ClothingCategory.dress:
-        return Icons.woman;
+        return Icons.woman_rounded;
       case ClothingCategory.outerwear:
-        return Icons.ac_unit;
+        return Icons.ac_unit_rounded;
       case ClothingCategory.shoes:
-        return Icons.shopping_bag;
+        return Icons.directions_walk_rounded;
       case ClothingCategory.accessory:
-        return Icons.watch;
+        return Icons.watch_rounded;
       case ClothingCategory.bag:
-        return Icons.shopping_bag;
+        return Icons.shopping_bag_rounded;
       case ClothingCategory.hat:
-        return Icons.face;
+        return Icons.face_rounded;
       case ClothingCategory.jewelry:
-        return Icons.diamond;
+        return Icons.diamond_rounded;
     }
   }
 }
+

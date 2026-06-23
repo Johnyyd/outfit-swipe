@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/clothing_item.dart';
 
+extension _StringExt on String {
+  String get capitalize => '${this[0].toUpperCase()}${substring(1)}';
+}
+
 class ClothingItemCard extends StatelessWidget {
   final ClothingItem item;
   final VoidCallback? onTap;
@@ -20,27 +24,25 @@ class ClothingItemCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Stack(
             fit: StackFit.expand,
             children: [
               _buildImage(),
               _buildGradientOverlay(),
               _buildContent(),
-              if (onDelete != null)
-                _buildDeleteButton(),
-              if (item.confidence != null)
-                _buildConfidenceBadge(),
+              if (onDelete != null) _buildDeleteBtn(),
+              if (item.confidence != null) _buildConfidenceBadge(),
             ],
           ),
         ),
@@ -53,38 +55,61 @@ class ClothingItemCard extends StatelessWidget {
       return Image.file(
         item.imageFile!,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _buildDefaultImage(),
+        errorBuilder: (_, __, ___) => _buildDefaultBg(),
       );
     }
-
     if (item.imageUrl != null) {
       return CachedNetworkImage(
         imageUrl: item.imageUrl!,
         fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          color: Colors.grey[300],
-          child: const Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
-        errorWidget: (context, url, error) => _buildDefaultImage(),
+        placeholder: (_, __) => _buildDefaultBg(),
+        errorWidget: (_, __, ___) => _buildDefaultBg(),
       );
     }
-
-    return _buildDefaultImage();
+    return _buildDefaultBg();
   }
 
-  Widget _buildDefaultImage() {
+  Widget _buildDefaultBg() {
+    final colors = _getCategoryGradient();
     return Container(
-      color: _getCategoryColor().withOpacity(0.3),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
       child: Center(
         child: Icon(
           _getCategoryIcon(),
-          size: 48,
-          color: _getCategoryColor(),
+          size: 40,
+          color: Colors.white.withOpacity(0.3),
         ),
       ),
     );
+  }
+
+  List<Color> _getCategoryGradient() {
+    switch (item.category) {
+      case ClothingCategory.top:
+        return [const Color(0xFF6C5CE7), const Color(0xFFA29BFE)];
+      case ClothingCategory.bottom:
+        return [const Color(0xFF00B894), const Color(0xFF55EFC4)];
+      case ClothingCategory.dress:
+        return [const Color(0xFFE84393), const Color(0xFFFD79A8)];
+      case ClothingCategory.outerwear:
+        return [const Color(0xFFE17055), const Color(0xFFFDCB6E)];
+      case ClothingCategory.shoes:
+        return [const Color(0xFF0984E3), const Color(0xFF74B9FF)];
+      case ClothingCategory.accessory:
+        return [const Color(0xFF00CEC9), const Color(0xFF81ECEC)];
+      case ClothingCategory.bag:
+        return [const Color(0xFFE17055), const Color(0xFFFFBE76)];
+      case ClothingCategory.hat:
+        return [const Color(0xFF6C5CE7), const Color(0xFFA29BFE)];
+      case ClothingCategory.jewelry:
+        return [const Color(0xFFFDCB6E), const Color(0xFFFFEAA7)];
+    }
   }
 
   Widget _buildGradientOverlay() {
@@ -93,7 +118,7 @@ class ClothingItemCard extends StatelessWidget {
       left: 0,
       right: 0,
       child: Container(
-        height: 60,
+        height: 70,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -110,9 +135,9 @@ class ClothingItemCard extends StatelessWidget {
 
   Widget _buildContent() {
     return Positioned(
-      bottom: 8,
-      left: 8,
-      right: 8,
+      bottom: 10,
+      left: 12,
+      right: 12,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -121,17 +146,19 @@ class ClothingItemCard extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 14,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
-            '${item.category.name.toUpperCase()} • ${item.style.name}',
+            '${_getCategoryLabel()} • ${item.style.name.capitalize}',
             style: TextStyle(
               color: Colors.white.withOpacity(0.8),
               fontSize: 10,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -139,23 +166,20 @@ class ClothingItemCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDeleteButton() {
+  Widget _buildDeleteBtn() {
     return Positioned(
-      top: 4,
-      right: 4,
+      top: 6,
+      right: 6,
       child: GestureDetector(
         onTap: onDelete,
         child: Container(
-          padding: const EdgeInsets.all(4),
+          width: 24,
+          height: 24,
           decoration: BoxDecoration(
-            color: Colors.red.withOpacity(0.8),
+            color: Colors.black.withOpacity(0.4),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
-            Icons.close,
-            color: Colors.white,
-            size: 16,
-          ),
+          child: const Icon(Icons.close_rounded, color: Colors.white, size: 14),
         ),
       ),
     );
@@ -163,15 +187,11 @@ class ClothingItemCard extends StatelessWidget {
 
   Widget _buildConfidenceBadge() {
     final confidence = (item.confidence! * 100).toInt();
-
     return Positioned(
-      top: 4,
-      left: 4,
+      top: 6,
+      left: 6,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: 2,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: _getConfidenceColor(confidence),
           borderRadius: BorderRadius.circular(8),
@@ -181,7 +201,7 @@ class ClothingItemCard extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white,
             fontSize: 10,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -189,54 +209,38 @@ class ClothingItemCard extends StatelessWidget {
   }
 
   Color _getConfidenceColor(int confidence) {
-    if (confidence >= 80) return Colors.green;
-    if (confidence >= 60) return Colors.orange;
-    return Colors.red;
+    if (confidence >= 80) return const Color(0xFF55E6A5);
+    if (confidence >= 60) return const Color(0xFFFFBE76);
+    return const Color(0xFFFF6B6B);
   }
 
-  Color _getCategoryColor() {
+  String _getCategoryLabel() {
     switch (item.category) {
-      case ClothingCategory.top:
-        return Colors.blue;
-      case ClothingCategory.bottom:
-        return Colors.green;
-      case ClothingCategory.dress:
-        return Colors.pink;
-      case ClothingCategory.outerwear:
-        return Colors.orange;
-      case ClothingCategory.shoes:
-        return Colors.purple;
-      case ClothingCategory.accessory:
-        return Colors.teal;
-      case ClothingCategory.bag:
-        return Colors.brown;
-      case ClothingCategory.hat:
-        return Colors.indigo;
-      case ClothingCategory.jewelry:
-        return Colors.amber;
+      case ClothingCategory.top: return 'Top';
+      case ClothingCategory.bottom: return 'Bottom';
+      case ClothingCategory.dress: return 'Dress';
+      case ClothingCategory.outerwear: return 'Outerwear';
+      case ClothingCategory.shoes: return 'Shoes';
+      case ClothingCategory.accessory: return 'Accessory';
+      case ClothingCategory.bag: return 'Bag';
+      case ClothingCategory.hat: return 'Hat';
+      case ClothingCategory.jewelry: return 'Jewelry';
     }
   }
 
   IconData _getCategoryIcon() {
     switch (item.category) {
-      case ClothingCategory.top:
-        return Icons.checkroom;
-      case ClothingCategory.bottom:
-        return Icons.checkroom;
-      case ClothingCategory.dress:
-        return Icons.woman;
-      case ClothingCategory.outerwear:
-        return Icons.ac_unit;
-      case ClothingCategory.shoes:
-        return Icons.shopping_bag;
-      case ClothingCategory.accessory:
-        return Icons.watch;
-      case ClothingCategory.bag:
-        return Icons.shopping_bag;
-      case ClothingCategory.hat:
-        return Icons.face;
-      case ClothingCategory.jewelry:
-        return Icons.diamond;
+      case ClothingCategory.top: return Icons.checkroom_rounded;
+      case ClothingCategory.bottom: return Icons.checkroom_rounded;
+      case ClothingCategory.dress: return Icons.woman_rounded;
+      case ClothingCategory.outerwear: return Icons.ac_unit_rounded;
+      case ClothingCategory.shoes: return Icons.directions_walk_rounded;
+      case ClothingCategory.accessory: return Icons.watch_rounded;
+      case ClothingCategory.bag: return Icons.shopping_bag_rounded;
+      case ClothingCategory.hat: return Icons.face_rounded;
+      case ClothingCategory.jewelry: return Icons.diamond_rounded;
     }
   }
 }
+
+
